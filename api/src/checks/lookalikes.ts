@@ -9,6 +9,15 @@ const MAX_DETAILED = 8
 const SECOND_LEVEL = new Set(['com.br', 'net.br', 'org.br', 'edu.br', 'gov.br', 'co.uk', 'com.pt', 'com.mx', 'com.ar'])
 const SWAP_SUFFIXES = ['com', 'com.br', 'net', 'org', 'net.br', 'org.br']
 
+// hospedagens onde cada cliente ganha um subdominio: o nome registrado e do servico, nao de quem esta sendo escaneado
+const SHARED_HOSTS = [
+  'github.io', 'gitlab.io', 'pages.dev', 'workers.dev', 'vercel.app', 'netlify.app', 'web.app', 'firebaseapp.com',
+  'herokuapp.com', 'onrender.com', 'fly.dev', 'azurewebsites.net', 'cloudfront.net', 'blogspot.com', 'blogspot.com.br',
+  'wordpress.com', 'wixsite.com',
+]
+
+export const sharedHostOf = (domain: string): string | null => SHARED_HOSTS.find((h) => domain.endsWith(`.${h}`)) ?? null
+
 const HOMOGLYPHS: Record<string, string[]> = {
   o: ['0'], l: ['1', 'i'], i: ['1', 'l'], e: ['3'], a: ['4'], s: ['5'], m: ['rn'], w: ['vv'],
 }
@@ -69,6 +78,17 @@ const nsKey = (records: string[]) => records.map((r) => r.toLowerCase().replace(
 type Hit = { domain: string; hasSite: boolean; hasMail: boolean }
 
 export const checkLookalikes = async (domain: string): Promise<Finding[]> => {
+  const host = sharedHostOf(domain)
+  if (host) {
+    return [
+      {
+        id: 'lookalikes',
+        severity: 'info',
+        title: 'Dominios parecidos nao se aplicam a esse endereco',
+        detail: `${domain} fica dentro de ${host}, uma hospedagem compartilhada. Os dominios parecidos com ${host} sao assunto de quem cuida do ${host}, nao seu. Essa checagem vale para dominio proprio.`,
+      },
+    ]
+  }
   const { name, suffix } = splitDomain(domain)
   const registrable = `${name}.${suffix}`
   const candidates = generateCandidates(registrable)
